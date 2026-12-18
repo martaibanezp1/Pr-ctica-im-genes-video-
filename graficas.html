@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f3f4">
+  <meta name="description" content="Visualización interactiva de edad, situación laboral y municipio.">
+  <title>Gráficas · Todos tenemos oportunidades</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f3f4;
+      --white: #fffdfd;
+      --ink: #321b25;
+      --muted: #806b73;
+      --pink: #c12d68;
+      --pink-dark: #8d1748;
+      --pink-soft: #f3dce5;
+      --line: #eadde2;
+      --green: #587d69;
+      --shadow: 0 16px 45px rgba(80, 31, 51, .07);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    a { color: inherit; }
+
+    button, select { font: inherit; }
+
+    .skip-link {
+      position: absolute;
+      top: -5rem;
+      left: 1rem;
+      z-index: 5;
+      padding: .7rem 1rem;
+      background: var(--white);
+      color: var(--pink-dark);
+    }
+
+    .skip-link:focus { top: 1rem; }
+
+    .page-shell {
+      width: min(1240px, calc(100% - 64px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      min-height: 76px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .wordmark {
+      color: var(--pink-dark);
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .2em;
+      text-decoration: none;
+    }
+
+    .topbar nav {
+      display: flex;
+      align-items: center;
+      gap: 1.7rem;
+      color: var(--muted);
+      font-size: .78rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .topbar nav a { text-decoration: none; }
+    .topbar nav a:hover { color: var(--pink); }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(210px, .42fr);
+      align-items: end;
+      gap: 2rem;
+      min-height: 310px;
+      margin: 32px 0 26px;
+      padding: clamp(2rem, 5vw, 4.4rem);
+      border-radius: 4px;
+      background: #f0dce4;
+      animation: rise-in .7s ease-out both;
+    }
+
+    .hero::after {
+      position: absolute;
+      right: -35px;
+      bottom: -180px;
+      width: 460px;
+      height: 460px;
+      border: 1px solid rgba(141, 23, 72, .12);
+      border-radius: 50%;
+      content: "";
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      margin: 0 0 .8rem;
+      color: var(--pink-dark);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, p { margin-top: 0; }
+
+    h1 {
+      max-width: 700px;
+      margin-bottom: .8rem;
+      color: var(--pink-dark);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.5rem, 6vw, 5.3rem);
+      font-weight: 400;
+      letter-spacing: -.055em;
+      line-height: .99;
+    }
+
+    .hero-copy {
+      max-width: 535px;
+      margin: 0;
+      color: #67434f;
+      font-size: 1rem;
+    }
+
+    .hero-aside {
+      position: relative;
+      z-index: 1;
+      justify-self: end;
+      max-width: 220px;
+      padding: 1rem 0 0 1.2rem;
+      border-top: 1px solid rgba(141, 23, 72, .38);
+      color: #67434f;
+      font-size: .8rem;
+      letter-spacing: .04em;
+    }
+
+    .controlbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 1.5rem;
+      padding: 1.2rem 0 1.5rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .control-intro {
+      margin: 0;
+      color: var(--muted);
+      font-size: .86rem;
+    }
+
+    .control-actions {
+      display: flex;
+      align-items: end;
+      gap: .75rem;
+    }
+
+    .filter-label {
+      display: grid;
+      gap: .35rem;
+      color: var(--muted);
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    select, .refresh-button {
+      min-height: 42px;
+      border: 1px solid #d8c5cd;
+      border-radius: 2px;
+      background: var(--white);
+      color: var(--pink-dark);
+    }
+
+    select { min-width: 200px; padding: 0 2rem 0 .8rem; }
+
+    .refresh-button {
+      padding: 0 1rem;
+      cursor: pointer;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      transition: background .2s, color .2s, transform .2s;
+    }
+
+    .refresh-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: var(--pink-dark);
+      color: white;
+    }
+
+    :focus-visible {
+      outline: 3px solid #e08bab;
+      outline-offset: 3px;
+    }
+
+    .refresh-button:disabled { cursor: wait; opacity: .65; }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      min-height: 42px;
+      margin: 0;
+      color: var(--muted);
+      font-size: .76rem;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #c18b3b;
+    }
+
+    .status-line[data-state="ready"] .status-dot { background: var(--green); }
+    .status-line[data-state="error"] .status-dot { background: #b31f4b; }
+    .status-line[data-state="loading"] .status-dot { animation: pulse 1s infinite; }
+
+    .error-message {
+      margin: 0 0 1.25rem;
+      padding: .8rem 1rem;
+      border-left: 3px solid var(--pink-dark);
+      background: #f7e6ec;
+      color: var(--pink-dark);
+      font-size: .86rem;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      margin: 24px 0;
+      border: 1px solid var(--line);
+      background: var(--line);
+    }
+
+    .metric {
+      min-height: 145px;
+      padding: 1.35rem 1.5rem;
+      background: var(--white);
+      animation: rise-in .55s both;
+    }
+
+    .metric:nth-child(2) { animation-delay: .08s; }
+    .metric:nth-child(3) { animation-delay: .16s; }
+
+    .metric-label {
+      display: block;
+      margin-bottom: .45rem;
+      color: var(--muted);
+      font-size: .69rem;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      display: block;
+      color: var(--pink-dark);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.3rem, 4vw, 3.5rem);
+      line-height: 1.08;
+    }
+
+    .metric-value.updated { animation: number-update .35s ease-out; }
+
+    .metric-note {
+      display: block;
+      margin-top: .35rem;
+      color: var(--muted);
+      font-size: .76rem;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(300px, .88fr);
+      gap: 20px;
+      padding-bottom: 4rem;
+    }
+
+    .chart-card {
+      min-width: 0;
+      padding: clamp(1.25rem, 3vw, 2rem);
+      border: 1px solid var(--line);
+      background: var(--white);
+      box-shadow: var(--shadow);
+      animation: rise-in .6s .12s both;
+    }
+
+    .chart-card.wide { grid-column: 1 / -1; }
+
+    .chart-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 1rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .chart-heading h2 {
+      margin-bottom: .3rem;
+      color: var(--pink-dark);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.45rem;
+      font-weight: 400;
+      letter-spacing: -.025em;
+    }
+
+    .chart-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .79rem;
+    }
+
+    .chart-index {
+      color: #c88da4;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.4rem;
+    }
+
+    .bar-list { display: grid; gap: 1.1rem; }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: .4rem;
+      color: var(--ink);
+      font-size: .82rem;
+    }
+
+    .bar-label strong { color: var(--pink-dark); }
+
+    .bar-track {
+      height: 7px;
+      overflow: hidden;
+      background: #f2e8ec;
+    }
+
+    .bar-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #d65b88, #941a4c);
+      transition: width .85s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .bar-item:nth-child(even) .bar-fill {
+      background: linear-gradient(90deg, #e69ab5, #bd3b6d);
+    }
+
+    .age-chart {
+      display: grid;
+      grid-template-columns: minmax(130px, .8fr) minmax(150px, 1fr);
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .donut {
+      display: grid;
+      width: min(100%, 210px);
+      aspect-ratio: 1;
+      place-items: center;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: conic-gradient(#9b1d50 0deg 360deg);
+      transition: background .7s ease;
+    }
+
+    .donut-center {
+      display: grid;
+      width: 66%;
+      aspect-ratio: 1;
+      place-content: center;
+      border-radius: 50%;
+      background: var(--white);
+      text-align: center;
+    }
+
+    .donut-total {
+      color: var(--pink-dark);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .donut-caption {
+      margin-top: .35rem;
+      color: var(--muted);
+      font-size: .66rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .legend { display: grid; gap: .65rem; }
+
+    .legend-item {
+      display: grid;
+      grid-template-columns: 9px 1fr auto;
+      align-items: center;
+      gap: .55rem;
+      color: var(--muted);
+      font-size: .75rem;
+    }
+
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--swatch);
+    }
+
+    .legend-item strong { color: var(--ink); }
+
+    .source-note {
+      display: flex;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: 1.25rem 0 2rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .74rem;
+    }
+
+    .source-note a {
+      color: var(--pink-dark);
+      font-weight: 700;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    .skeleton {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .skeleton-line {
+      height: 13px;
+      overflow: hidden;
+      background: #f2e8ec;
+    }
+
+    .skeleton-line::after {
+      display: block;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, #fff, transparent);
+      content: "";
+      animation: shimmer 1.2s infinite;
+    }
+
+    .skeleton-line.short { width: 55%; }
+    .skeleton-line.medium { width: 78%; }
+
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      50% { box-shadow: 0 0 0 5px rgba(193, 45, 104, .16); }
+    }
+
+    @keyframes number-update {
+      from { opacity: .55; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes shimmer {
+      from { transform: translateX(-120%); }
+      to { transform: translateX(260%); }
+    }
+
+    @media (max-width: 760px) {
+      .page-shell { width: min(100% - 36px, 600px); }
+      .topbar { min-height: 64px; }
+      .topbar nav { gap: .8rem; font-size: .65rem; }
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 1.6rem;
+        min-height: auto;
+        margin-top: 20px;
+        padding: 2.2rem 1.5rem;
+      }
+      .hero-aside { justify-self: start; max-width: 260px; }
+      .controlbar { align-items: start; flex-direction: column; gap: .8rem; }
+      .control-actions { width: 100%; }
+      .filter-label { flex: 1; }
+      select { width: 100%; min-width: 0; }
+      .metrics { grid-template-columns: 1fr; }
+      .metric { min-height: 110px; }
+      .chart-grid { grid-template-columns: 1fr; gap: 14px; }
+      .chart-card.wide { grid-column: auto; }
+      .age-chart { grid-template-columns: minmax(125px, .8fr) minmax(140px, 1fr); gap: 1rem; }
+      .source-note { flex-direction: column; gap: .6rem; }
+    }
+
+    @media (max-width: 420px) {
+      .page-shell { width: calc(100% - 28px); }
+      .topbar nav a:first-child { display: none; }
+      .control-actions { align-items: stretch; flex-direction: column; }
+      .refresh-button { min-height: 40px; }
+      .age-chart { grid-template-columns: 1fr; }
+      .donut { width: 170px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="wordmark" href="index.html">OPORTUNIDADES / CÁDIZ</a>
+      <nav aria-label="Navegación principal">
+        <a href="index.html">Proyecto</a>
+        <a href="#contenido" aria-current="page">Análisis</a>
+      </nav>
+    </header>
+
+    <main id="contenido">
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Una mirada a los datos · Trabajo social</p>
+          <h1 id="page-title">Personas,<br>oportunidades<br>y territorio.</h1>
+          <p class="hero-copy">Una lectura visual de la edad y la situación laboral en cuatro municipios de Cádiz. Los gráficos se actualizan directamente desde los datos publicados.</p>
+        </div>
+        <p class="hero-aside">Datos que nos ayudan a entender mejor la realidad de cada comunidad.</p>
+      </section>
+
+      <section class="controlbar" aria-label="Controles de los datos">
+        <div>
+          <p class="eyebrow">Explora la muestra</p>
+          <p class="control-intro">Elige un municipio para actualizar todos los indicadores.</p>
+          <p class="status-line" id="load-status" data-state="loading" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Cargando datos…</span>
+          </p>
+        </div>
+        <div class="control-actions">
+          <label class="filter-label" for="municipality-filter">
+            Municipio
+            <select id="municipality-filter" disabled>
+              <option value="all">Todos los municipios</option>
+            </select>
+          </label>
+          <button class="refresh-button" id="refresh-button" type="button">Actualizar datos</button>
+        </div>
+      </section>
+      <p class="error-message" id="error-message" role="alert" hidden></p>
+
+      <section class="metrics" aria-label="Indicadores principales">
+        <article class="metric">
+          <span class="metric-label">Personas en la muestra</span>
+          <strong class="metric-value" id="total-value">—</strong>
+          <span class="metric-note">registros incluidos</span>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Edad media</span>
+          <strong class="metric-value" id="average-value">—</strong>
+          <span class="metric-note">años · media aritmética</span>
+        </article>
+        <article class="metric">
+          <span class="metric-label">Municipios</span>
+          <strong class="metric-value" id="town-value">—</strong>
+          <span class="metric-note">localidades representadas</span>
+        </article>
+      </section>
+
+      <section class="chart-grid" aria-label="Gráficas interactivas">
+        <article class="chart-card" aria-labelledby="employment-title">
+          <div class="chart-heading">
+            <div>
+              <h2 id="employment-title">Situación laboral</h2>
+              <p>Personas por categoría · número de registros</p>
+            </div>
+            <span class="chart-index" aria-hidden="true">01</span>
+          </div>
+          <div class="bar-list" id="employment-chart" aria-live="polite">
+            <div class="skeleton" aria-label="Cargando gráfica">
+              <span class="skeleton-line medium"></span><span class="skeleton-line"></span>
+              <span class="skeleton-line short"></span><span class="skeleton-line medium"></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="chart-card" aria-labelledby="age-title">
+          <div class="chart-heading">
+            <div>
+              <h2 id="age-title">Edades de la muestra</h2>
+              <p>Distribución por grupos de edad</p>
+            </div>
+            <span class="chart-index" aria-hidden="true">02</span>
+          </div>
+          <div class="age-chart">
+            <div class="donut" id="age-donut" role="img" aria-label="Distribución de edades">
+              <div class="donut-center">
+                <strong class="donut-total" id="donut-total">—</strong>
+                <span class="donut-caption">personas</span>
+              </div>
+            </div>
+            <div class="legend" id="age-legend" aria-live="polite">
+              <div class="skeleton" aria-label="Cargando gráfica">
+                <span class="skeleton-line"></span><span class="skeleton-line medium"></span>
+                <span class="skeleton-line short"></span><span class="skeleton-line"></span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="chart-card wide" aria-labelledby="town-title">
+          <div class="chart-heading">
+            <div>
+              <h2 id="town-title">Edad media por municipio</h2>
+              <p>Promedio de edad · años</p>
+            </div>
+            <span class="chart-index" aria-hidden="true">03</span>
+          </div>
+          <div class="bar-list" id="town-chart" aria-live="polite">
+            <div class="skeleton" aria-label="Cargando gráfica">
+              <span class="skeleton-line medium"></span><span class="skeleton-line"></span>
+              <span class="skeleton-line short"></span><span class="skeleton-line medium"></span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="source-note">
+      <span>Fuente: hoja de cálculo pública del proyecto «Todos tenemos oportunidades».</span>
+      <a href="https://docs.google.com/spreadsheets/d/e/2PACX-1vQjuIAu-TqGV5RgoBYaQpRlWTNQXk52NkiMRSdUnieZfvLFhxwyQ3J-3W0XUa6GZA/pub?gid=976301984&amp;single=true&amp;output=csv" target="_blank" rel="noopener noreferrer">Consultar datos originales ↗</a>
+    </footer>
+  </div>
+
+  <script>
+    "use strict";
+
+    const DATA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjuIAu-TqGV5RgoBYaQpRlWTNQXk52NkiMRSdUnieZfvLFhxwyQ3J-3W0XUa6GZA/pub?gid=976301984&single=true&output=csv";
+    const AGE_GROUPS = [
+      { label: "Menos de 18", color: "#8d1748", test: age => age < 18 },
+      { label: "18–29 años", color: "#bd3b6d", test: age => age >= 18 && age <= 29 },
+      { label: "30–44 años", color: "#d65b88", test: age => age >= 30 && age <= 44 },
+      { label: "45–59 años", color: "#e69ab5", test: age => age >= 45 && age <= 59 },
+      { label: "60 años o más", color: "#f0c4d2", test: age => age >= 60 }
+    ];
+    const EMPLOYMENT_ORDER = ["Empleo", "Desempleo", "Estudiante", "Jubilación"];
+    const elements = {
+      status: document.getElementById("load-status"),
+      statusText: document.getElementById("status-text"),
+      error: document.getElementById("error-message"),
+      filter: document.getElementById("municipality-filter"),
+      refresh: document.getElementById("refresh-button"),
+      total: document.getElementById("total-value"),
+      average: document.getElementById("average-value"),
+      towns: document.getElementById("town-value"),
+      employmentChart: document.getElementById("employment-chart"),
+      ageChart: document.getElementById("age-donut"),
+      ageTotal: document.getElementById("donut-total"),
+      ageLegend: document.getElementById("age-legend"),
+      townChart: document.getElementById("town-chart")
+    };
+    let records = [];
+
+    function normalize(value) {
+      return value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let quoted = false;
+
+      for (let i = 0; i < text.length; i += 1) {
+        const char = text[i];
+        if (quoted) {
+          if (char === '"' && text[i + 1] === '"') {
+            field += '"';
+            i += 1;
+          } else if (char === '"') {
+            quoted = false;
+          } else {
+            field += char;
+          }
+        } else if (char === '"' && field.length === 0) {
+          quoted = true;
+        } else if (char === ",") {
+          row.push(field);
+          field = "";
+        } else if (char === "\n" || char === "\r") {
+          row.push(field);
+          if (row.some(cell => cell.trim() !== "")) rows.push(row);
+          row = [];
+          field = "";
+          if (char === "\r" && text[i + 1] === "\n") i += 1;
+        } else {
+          field += char;
+        }
+      }
+
+      if (field !== "" || row.length > 0) {
+        row.push(field);
+        if (row.some(cell => cell.trim() !== "")) rows.push(row);
+      }
+
+      if (rows.length < 2) throw new Error("La hoja no contiene registros para mostrar.");
+      const headers = rows.shift().map(header => normalize(header.replace(/^\uFEFF/, "")));
+      const column = name => headers.indexOf(normalize(name));
+      const codeIndex = column("Código");
+      const ageIndex = column("Edad");
+      const townIndex = column("Población");
+      const employmentIndex = column("Situación laboral");
+
+      if ([codeIndex, ageIndex, townIndex, employmentIndex].some(index => index < 0)) {
+        throw new Error("La hoja no contiene las columnas esperadas (Código, Edad, Población y Situación laboral).");
+      }
+
+      const result = rows.map((cells, index) => {
+        const age = Number(cells[ageIndex].trim().replace(",", "."));
+        const town = cells[townIndex].trim();
+        const rawEmployment = cells[employmentIndex].trim();
+        if (!Number.isFinite(age) || age < 0 || !town || !rawEmployment) {
+          throw new Error(`Hay datos incompletos o inválidos en la fila ${index + 2}.`);
+        }
+
+        const normalizedEmployment = normalize(rawEmployment);
+        let employment = rawEmployment;
+        if (normalizedEmployment.startsWith("activ")) employment = "Empleo";
+        else if (normalizedEmployment.startsWith("desemple")) employment = "Desempleo";
+        else if (normalizedEmployment.startsWith("estudiante")) employment = "Estudiante";
+        else if (normalizedEmployment.startsWith("jubil")) employment = "Jubilación";
+
+        return {
+          code: cells[codeIndex].trim(),
+          age,
+          town,
+          employment
+        };
+      });
+
+      if (result.length === 0) throw new Error("No hay registros válidos para mostrar.");
+      return result;
+    }
+
+    function setStatus(state, message) {
+      elements.status.dataset.state = state;
+      elements.statusText.textContent = message;
+    }
+
+    function animateNumber(element, target, suffix) {
+      element.textContent = `${Number.isInteger(target) ? target : target.toFixed(1)}${suffix}`;
+      element.classList.remove("updated");
+      void element.offsetWidth;
+      element.classList.add("updated");
+    }
+
+    function makeBar(label, value, max, suffix, description) {
+      const item = document.createElement("div");
+      item.className = "bar-item";
+
+      const heading = document.createElement("div");
+      heading.className = "bar-label";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const count = document.createElement("strong");
+      count.textContent = `${value}${suffix}`;
+      heading.append(name, count);
+
+      const track = document.createElement("div");
+      track.className = "bar-track";
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-label", description);
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", String(max));
+      track.setAttribute("aria-valuenow", String(value));
+
+      const fill = document.createElement("span");
+      fill.className = "bar-fill";
+      fill.style.width = `${max ? Math.max(0, value / max * 100) : 0}%`;
+      track.append(fill);
+      item.append(heading, track);
+      return item;
+    }
+
+    function render() {
+      const selectedTown = elements.filter.value;
+      const filtered = selectedTown === "all" ? records : records.filter(record => record.town === selectedTown);
+      if (filtered.length === 0) return;
+
+      const average = filtered.reduce((sum, record) => sum + record.age, 0) / filtered.length;
+      const townNames = [...new Set(filtered.map(record => record.town))];
+      animateNumber(elements.total, filtered.length, "");
+      animateNumber(elements.average, average, "");
+      animateNumber(elements.towns, townNames.length, "");
+      elements.ageTotal.textContent = String(filtered.length);
+
+      const employmentCounts = new Map(EMPLOYMENT_ORDER.map(label => [label, 0]));
+      filtered.forEach(record => {
+        employmentCounts.set(record.employment, (employmentCounts.get(record.employment) || 0) + 1);
+      });
+      const orderedEmployment = [
+        ...EMPLOYMENT_ORDER,
+        ...[...employmentCounts.keys()].filter(label => !EMPLOYMENT_ORDER.includes(label))
+      ].filter(label => employmentCounts.get(label) > 0);
+      const highestEmployment = Math.max(...orderedEmployment.map(label => employmentCounts.get(label)), 1);
+      elements.employmentChart.replaceChildren(...orderedEmployment.map(label =>
+        makeBar(label, employmentCounts.get(label), highestEmployment, "", `${label}: ${employmentCounts.get(label)} personas`)
+      ));
+
+      const ageCounts = AGE_GROUPS.map(group => filtered.filter(record => group.test(record.age)).length);
+      let angle = 0;
+      const segments = AGE_GROUPS.map((group, index) => {
+        const start = angle;
+        angle += ageCounts[index] / filtered.length * 360;
+        return `${group.color} ${start}deg ${angle}deg`;
+      });
+      elements.ageChart.style.background = `conic-gradient(${segments.join(", ")})`;
+      elements.ageChart.setAttribute("aria-label", AGE_GROUPS.map((group, index) =>
+        `${group.label}: ${ageCounts[index]} personas`
+      ).join(". "));
+      elements.ageLegend.replaceChildren(...AGE_GROUPS.map((group, index) => {
+        const item = document.createElement("div");
+        item.className = "legend-item";
+        const swatch = document.createElement("span");
+        swatch.className = "legend-swatch";
+        swatch.style.setProperty("--swatch", group.color);
+        swatch.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent = group.label;
+        const count = document.createElement("strong");
+        count.textContent = String(ageCounts[index]);
+        item.append(swatch, label, count);
+        return item;
+      }));
+
+      const townAverages = townNames.map(town => {
+        const people = filtered.filter(record => record.town === town);
+        return { town, average: people.reduce((sum, record) => sum + record.age, 0) / people.length };
+      }).sort((a, b) => a.town.localeCompare(b.town, "es"));
+      const maxAverage = Math.max(...townAverages.map(entry => entry.average), 1);
+      elements.townChart.replaceChildren(...townAverages.map(entry =>
+        makeBar(entry.town, Number(entry.average.toFixed(1)), maxAverage, " años", `Edad media en ${entry.town}`)
+      ));
+    }
+
+    async function loadData() {
+      elements.refresh.disabled = true;
+      elements.filter.disabled = true;
+      elements.error.hidden = true;
+      setStatus("loading", "Cargando datos…");
+
+      try {
+        const response = await fetch(DATA_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error(`La fuente respondió con el código ${response.status}.`);
+        const nextRecords = parseCsv(await response.text());
+        records = nextRecords;
+
+        const selectedTown = elements.filter.value;
+        const towns = [...new Set(records.map(record => record.town))].sort((a, b) => a.localeCompare(b, "es"));
+        elements.filter.replaceChildren(new Option("Todos los municipios", "all"));
+        towns.forEach(town => elements.filter.add(new Option(town, town)));
+        elements.filter.value = towns.includes(selectedTown) ? selectedTown : "all";
+        elements.filter.disabled = false;
+        render();
+        setStatus("ready", `Datos actualizados · ${new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`);
+      } catch (error) {
+        elements.error.textContent = `No se pudieron cargar los datos. ${error instanceof Error ? error.message : "Inténtalo de nuevo más tarde."}`;
+        elements.error.hidden = false;
+        setStatus("error", "No se pudo actualizar la información");
+      } finally {
+        elements.refresh.disabled = false;
+      }
+    }
+
+    elements.filter.addEventListener("change", render);
+    elements.refresh.addEventListener("click", loadData);
+    loadData();
+  </script>
+</body>
+</html>
